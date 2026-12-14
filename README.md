@@ -41,38 +41,14 @@
 
 ## Запуск
 
-Веса моделей и файлы config.json и previous/blend.json находятся в приложенном к решению архиве. SHA-256 файла answer.csv: 19a8756b38147201eb28e1b9d492b5c0eba0122d127bcaa1e0fbb9d17f0124d5. В data должны лежать четыре исходных parquet. Для пересчёта финального ответа с сохранёнными весами:
+Распакуйте четыре parquet-файла задания в каталог `data/`. В корне репозитория выполните:
 
 ```sh
 python -m pip install -r requirements.txt
-mkdir -p parts oldparts result
-cp previous/model.pkl previous/lambdamart.txt previous/blend.json oldparts/
-cp session.txt demand.txt config.json parts/
-python prepare.py data cache
-python location.py data parts
-python previous/ranker.py cache-test cache oldparts
-python previous/ranker.py score-test cache oldparts
-python run.py test-data cache parts --previous-csv 'oldparts/pred_*.csv'
-python run.py score cache parts
-python finish.py data parts result
+sh reproduce.sh data work
 ```
 
-Для обучения собственных весов после подготовки данных и локаций:
-
-```sh
-python prepare.py data cache --validation-only --days 2
-python prepare.py data cache --validation-only --days 3
-python run.py train cache parts --day 2
-python run.py train cache parts --day 3
-python run.py fit cache parts
-python demand.py extract cache parts --day 2
-python demand.py extract cache parts --day 3
-python demand.py fit cache parts
-python run.py validate-data cache parts
-python run.py evaluate cache parts
-```
-
-Для воспроизведения второго эксперимента в каталоге оставлены joint.py и joint_score.py. На macOS для LightGBM требуется OpenMP. Промежуточные кандидаты для расширенного набора занимают десятки гигабайт.
+Скрипт обучает базовую и сессионную модели по исходным данным, собирает обе выдачи и проверяет SHA-256 основного файла. Итог для Stepik находится в `work/result/answer.csv`, расширенный прогноз — в `work/result/answer_extra.csv`. Для промежуточных файлов нужны десятки гигабайт свободного места. На macOS для LightGBM нужен OpenMP.
 
 ## Продакшен
 
